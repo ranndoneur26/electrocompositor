@@ -1,0 +1,659 @@
+Electrocompositor
+
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electrocompositor Castillejo</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=boska@400,500,700&display=swap" rel="stylesheet">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+      --color-bg: #e9e0cf; --color-surface: #d9c7a4; --color-surface-2: #e6d8bd; --color-surface-offset: #b69056; --color-border: #7b5b2d;
+      --color-text: #24170d; --color-text-muted: #594126; --color-text-faint: #7c684f; --color-text-inverse: #f8f1e3;
+      --color-primary: #6d4e1f; --color-primary-hover: #513813; --color-primary-highlight: #e8d9b8;
+      --color-panel-dark: #3b2815; --color-panel-black: #19120c; --color-indicator: #c2842f;
+      --radius-sm: 0.4rem; --radius-md: 0.65rem; --radius-lg: 0.9rem; --radius-xl: 1.35rem; --radius-full: 9999px;
+      --shadow-sm: 0 2px 6px rgba(35,20,8,.15); --shadow-md: 0 10px 24px rgba(35,20,8,.18); --shadow-lg: 0 24px 64px rgba(35,20,8,.2);
+      --transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      --font-body: 'Satoshi', 'Inter', sans-serif;
+      --font-display: 'Boska', 'Georgia', serif;
+      --meter: 0;
+    }
+    [data-theme="dark"] {
+      --color-bg: #14100c; --color-surface: #201811; --color-surface-2: #2a1f16; --color-surface-offset: #4d371c; --color-border: #7f633c;
+      --color-text: #eadfcf; --color-text-muted: #c4b294; --color-text-faint: #958469; --color-text-inverse: #140f0b;
+      --color-primary: #c69b5d; --color-primary-hover: #b68540; --color-primary-highlight: #46331d;
+      --color-panel-dark: #120d09; --color-panel-black: #090604; --color-indicator: #efb04d;
+      --shadow-sm: 0 2px 6px rgba(0,0,0,.35); --shadow-md: 0 10px 24px rgba(0,0,0,.4); --shadow-lg: 0 24px 64px rgba(0,0,0,.48);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      color: var(--color-text);
+      background:
+        radial-gradient(circle at 18% 18%, color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 28%),
+        linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 88%, #000 12%), var(--color-bg));
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+    .app {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: var(--space-6);
+    }
+    .instrument {
+      width: min(1320px, 100%);
+      background: linear-gradient(180deg, color-mix(in oklab, var(--color-surface) 78%, white 22%), var(--color-surface));
+      border: 2px solid color-mix(in oklab, var(--color-border) 82%, black 18%);
+      border-radius: 2rem;
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.3);
+      padding: clamp(1rem, 2vw, 1.5rem);
+      position: relative;
+      overflow: hidden;
+    }
+    .instrument::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 18%, transparent 82%, rgba(0,0,0,.08));
+      pointer-events: none;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+      background: linear-gradient(180deg, color-mix(in oklab, var(--color-surface-2) 86%, white 14%), var(--color-surface-2));
+      border: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
+      border-radius: 1.3rem;
+      padding: var(--space-4) var(--space-5);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.24), var(--shadow-sm);
+      margin-bottom: var(--space-5);
+    }
+    .brand { display: flex; align-items: center; gap: var(--space-4); }
+    .logo-plaque {
+      width: 58px; height: 58px; border-radius: 1rem; display: grid; place-items: center;
+      background: linear-gradient(180deg, #4a3319, #1f150b); color: #f2dfbf; border: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .logo-plaque svg { width: 34px; height: 34px; }
+    .eyebrow { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .18em; color: var(--color-text-muted); }
+    h1, h2, h3 { font-family: var(--font-display); margin: 0; }
+    h1 { font-size: var(--text-xl); line-height: 1; }
+    .muted { color: var(--color-text-muted); }
+    .theme-btn, .transport button, .scene-grid button, .biography summary {
+      min-height: 44px; cursor: pointer; transition: transform var(--transition), background var(--transition), box-shadow var(--transition);
+    }
+    .theme-btn:hover, .transport button:hover, .scene-grid button:hover, .biography summary:hover { transform: translateY(-1px); }
+    .theme-btn {
+      width: 46px; border-radius: var(--radius-full); border: 1px solid color-mix(in oklab, var(--color-border) 55%, transparent);
+      background: var(--color-surface-offset); color: var(--color-text-inverse); box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .deck {
+      display: grid;
+      grid-template-columns: 1.1fr 1.3fr .92fr;
+      gap: var(--space-5);
+      align-items: start;
+    }
+    .module {
+      border-radius: 1.5rem;
+      border: 1px solid color-mix(in oklab, var(--color-border) 58%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-sm);
+      overflow: hidden;
+    }
+    .module-header {
+      padding: .95rem 1rem;
+      border-bottom: 1px solid color-mix(in oklab, var(--color-border) 42%, transparent);
+      background: linear-gradient(180deg, color-mix(in oklab, var(--color-surface-2) 76%, white 24%), var(--color-surface-2));
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    }
+    .module-header span { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .15em; color: var(--color-text-muted); }
+    .module-body { padding: var(--space-5); }
+    .wood {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.1), transparent 18%),
+        repeating-linear-gradient(90deg, rgba(80,52,22,.06) 0 14px, rgba(255,255,255,.02) 14px 28px),
+        linear-gradient(180deg, #ccae7d, #b58a52 52%, #9e7340);
+    }
+    .panel-dark {
+      background: linear-gradient(180deg, color-mix(in oklab, var(--color-panel-dark) 90%, black 10%), var(--color-panel-black));
+      color: #e9dfd2;
+    }
+    .panel-dark .module-header { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)); border-bottom-color: rgba(255,255,255,.08); }
+    .panel-dark .module-header span, .panel-dark .muted { color: rgba(233,223,210,.72); }
+    .panel-dark .knob label { color: rgba(233,223,210,.84); }
+    .transport {
+      display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4);
+    }
+    .transport button, .scene-grid button {
+      border-radius: var(--radius-full); border: 1px solid rgba(255,255,255,.08); padding: .9rem 1.1rem; font-weight: 700;
+    }
+    .btn-primary { background: linear-gradient(180deg, #c8943a, #9f6e24); color: #fff7ea; }
+    .btn-secondary { background: rgba(255,255,255,.08); color: #f1e4d2; }
+    .btn-danger { background: linear-gradient(180deg, #8f4339, #6b241c); color: #fff2ef; }
+    .meter {
+      margin-top: var(--space-4); display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; min-height: 160px;
+      padding: 1rem; border-radius: 1rem; background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .meter-bar {
+      min-height: 18px; border-radius: 999px; height: calc(12% + (var(--meter) * 80%));
+      background: linear-gradient(180deg, color-mix(in oklab, var(--color-indicator) 88%, white 12%), color-mix(in oklab, var(--color-indicator) 64%, black 36%));
+      box-shadow: 0 0 12px rgba(194,132,47,.18);
+      transition: height 110ms linear;
+    }
+    .meter-bar:nth-child(2n) { height: calc(16% + (var(--meter) * 62%)); }
+    .meter-bar:nth-child(3n) { height: calc(10% + (var(--meter) * 88%)); }
+    .status-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-4);
+    }
+    .readout {
+      border-radius: 1rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); padding: .9rem 1rem;
+    }
+    .readout span { display: block; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .14em; color: rgba(233,223,210,.7); margin-bottom: .35rem; }
+    .readout strong { font-size: var(--text-lg); font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+    .status-note { min-height: 1.5em; }
+    .knob-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    .knob {
+      border-radius: 1rem; padding: var(--space-4); background: rgba(255,255,255,.12); border: 1px solid rgba(59,40,21,.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.15);
+    }
+    .knob label { display: block; font-size: var(--text-sm); margin-bottom: .7rem; color: var(--color-text); }
+    input[type="range"] { width: 100%; accent-color: var(--color-primary); }
+    select {
+      width: 100%; background: rgba(255,255,255,.5); color: var(--color-text); border: 1px solid color-mix(in oklab, var(--color-border) 50%, transparent);
+      border-radius: .8rem; padding: .8rem .9rem;
+    }
+    .scene-grid { display: grid; gap: var(--space-3); }
+    .scene-grid button {
+      text-align: left; background: rgba(255,255,255,.28); color: var(--color-text); border: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
+      padding: 1rem; border-radius: 1rem;
+    }
+    .scene-grid button.active { background: var(--color-primary-highlight); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 30%, transparent); }
+    .log {
+      display: grid; gap: var(--space-2); max-height: 280px; overflow: auto;
+    }
+    .log-item {
+      display: flex; justify-content: space-between; gap: var(--space-3); padding: .8rem .9rem; border-radius: .9rem;
+      background: rgba(255,255,255,.2); border: 1px solid color-mix(in oklab, var(--color-border) 38%, transparent); font-size: var(--text-sm);
+    }
+    .biography {
+      margin-top: var(--space-4); border-radius: 1rem; border: 1px solid color-mix(in oklab, var(--color-border) 46%, transparent); background: rgba(255,255,255,.25); overflow: hidden;
+    }
+    .biography summary {
+      padding: 1rem 1rem; display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+    }
+    .biography summary::after { content: '＋'; font-size: 1.1rem; }
+    .biography[open] summary::after { content: '－'; }
+    .bio-content { padding: 0 1rem 1rem; color: var(--color-text-muted); }
+    .download { display: inline-flex; margin-top: var(--space-3); color: #f4d59f; text-decoration: none; font-weight: 700; }
+    @media (max-width: 1100px) {
+      .deck { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .app { padding: var(--space-4); }
+      .topbar { align-items: start; flex-direction: column; }
+      .status-strip, .knob-grid { grid-template-columns: 1fr; }
+      .transport { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="instrument">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo-plaque" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3">
+              <rect x="14" y="14" width="36" height="36" rx="10"></rect>
+              <path d="M22 38c4-10 16-10 20 0"></path>
+              <path d="M32 18v10"></path>
+              <path d="M32 36v10"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="eyebrow">Aparato electrocompositor musical</div>
+           <h1>Electrocompositor Castillejo</h1>
+<p class="muted" style="margin:.35rem 0 0;max-width:62ch;font-size:8px;line-height:1.4;">simulacion de sonido por Produccions Van de Cul by marcxicola.com.</p>
+</div>
+</div>
+<button class="theme-btn" type="button" data-theme-toggle aria-label="Cambiar tema">◐</button>
+</header>
+
+      <div class="deck">
+        <section class="module wood" aria-labelledby="mod-control">
+          <div class="module-header">
+            <h2 id="mod-control">Controles</h2>
+            <span>Módulo de síntesis</span>
+          </div>
+          <div class="module-body">
+            <div class="knob-grid">
+              <div class="knob"><label for="tempo">Tempo · <strong id="tempoValue">72 BPM</strong></label><input id="tempo" type="range" min="40" max="140" step="1" value="72"></div>
+              <div class="knob"><label for="density">Densidad · <strong id="densityValue">0.58</strong></label><input id="density" type="range" min="0.15" max="0.95" step="0.01" value="0.58"></div>
+              <div class="knob"><label for="register">Registro · <strong id="registerValue">medio</strong></label><input id="register" type="range" min="0" max="2" step="1" value="1"></div>
+              <div class="knob"><label for="waveform">Oscilador</label><select id="waveform"><option value="triangle">Triangle</option><option value="sine">Sine</option><option value="square">Square</option><option value="sawtooth">Saw</option></select></div>
+              <div class="knob"><label for="reverb">Reverberación · <strong id="reverbValue">4.8 s</strong></label><input id="reverb" type="range" min="0.5" max="9" step="0.1" value="4.8"></div>
+              <div class="knob"><label for="delay">Retardo · <strong id="delayValue">0.46</strong></label><input id="delay" type="range" min="0" max="0.85" step="0.01" value="0.46"></div>
+              <div class="knob" style="grid-column:1 / -1"><label for="filter">Filtro · <strong id="filterValue">980 Hz</strong></label><input id="filter" type="range" min="140" max="3600" step="10" value="980"></div>
+            </div>
+
+            <details class="biography">
+              <summary>Nota biográfica de Juan García Castillejo</summary>
+              <div class="bio-content">
+                <p>Juan García Castillejo nació en 1903 en Motilla del Palancar y desarrolló buena parte de su vida entre Valencia y Segorbe, donde ejerció como sacerdote.</p>
+                <p>Durante los años treinta ideó el electrocompositor, una máquina conectada a la telegrafía, teclados y circuitería eléctrica para producir música sintética y procesos automáticos de composición.</p>
+                <p>Entre 1939 y 1943 registró varias patentes y en 1944 publicó un libro donde describía su sistema, aunque sin revelar todos los detalles técnicos.</p>
+                <p>Murió en 1985 sin un reconocimiento amplio en vida, pero hoy se le considera uno de los pioneros españoles de la música electrónica.</p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section class="module panel-dark" aria-labelledby="mod-perf">
+          <div class="module-header">
+            <h2 id="mod-perf">Cabina principal</h2>
+            <span>Improvisación</span>
+          </div>
+          <div class="module-body">
+            <div class="transport">
+              <button class="btn-primary" id="playBtn" type="button">Iniciar improvisación</button>
+              <button class="btn-secondary" id="recordBtn" type="button">Grabar sesión</button>
+              <button class="btn-secondary" id="pulseBtn" type="button">Pulso manual</button>
+              <button class="btn-danger" id="stopBtn" type="button">Silencio total</button>
+            </div>
+            <p class="status-note muted" id="status">Sistema en reposo.</p>
+            <a id="downloadLink" class="download" style="display:none" href="#">Descargar grabación</a>
+            <div class="meter" aria-hidden="true">
+              <div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div><div class="meter-bar"></div>
+            </div>
+            <div class="status-strip">
+              <div class="readout"><span>Frecuencia</span><strong id="freqReadout">-- Hz</strong></div>
+              <div class="readout"><span>Escena</span><strong id="presetReadout">Nebulosa</strong></div>
+              <div class="readout"><span>Eventos</span><strong id="notesReadout">0</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="module wood" aria-labelledby="mod-scenes">
+          <div class="module-header">
+            <h2 id="mod-scenes">Escenas</h2>
+            <span>Memorias</span>
+          </div>
+          <div class="module-body">
+            <div class="scene-grid" id="presetGrid">
+              <button type="button" data-preset="nebulosa" class="active"><strong>Nebulosa</strong><br><span class="muted">Textura aérea y reverberante</span></button>
+              <button type="button" data-preset="laboratorio"><strong>Laboratorio</strong><br><span class="muted">Pulso seco y serial</span></button>
+              <button type="button" data-preset="catodo"><strong>Cátodo</strong><br><span class="muted">Más brillo y borde eléctrico</span></button>
+              <button type="button" data-preset="profundo"><strong>Profundo</strong><br><span class="muted">Graves lentos y resonancia amplia</span></button>
+            </div>
+            <div style="margin-top:var(--space-4)">
+              <h3 style="font-size:var(--text-lg);margin-bottom:.7rem;">Bitácora</h3>
+              <div class="log" id="eventLog" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const doc = document.documentElement;
+      let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      doc.setAttribute('data-theme', theme);
+      const themeBtn = document.querySelector('[data-theme-toggle]');
+      const paintThemeIcon = () => { themeBtn.textContent = theme === 'dark' ? '☼' : '◐'; };
+      paintThemeIcon();
+      themeBtn.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; doc.setAttribute('data-theme', theme); paintThemeIcon(); });
+    })();
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const $ = (id) => document.getElementById(id);
+      const ui = {
+        tempo: $('tempo'), density: $('density'), register: $('register'), waveform: $('waveform'), reverb: $('reverb'), delay: $('delay'), filter: $('filter'),
+        tempoValue: $('tempoValue'), densityValue: $('densityValue'), registerValue: $('registerValue'), reverbValue: $('reverbValue'), delayValue: $('delayValue'), filterValue: $('filterValue'),
+        playBtn: $('playBtn'), recordBtn: $('recordBtn'), pulseBtn: $('pulseBtn'), stopBtn: $('stopBtn'), status: $('status'), downloadLink: $('downloadLink'),
+        freqReadout: $('freqReadout'), presetReadout: $('presetReadout'), notesReadout: $('notesReadout'), eventLog: $('eventLog')
+      };
+
+      const presets = {
+        nebulosa: { tempo: 72, density: 0.58, register: 1, waveform: 'triangle', reverb: 4.8, delay: 0.46, filter: 980, attack: 0.18, release: 1.8, scale: [220, 246.94, 293.66, 329.63, 392, 440, 493.88] },
+        laboratorio: { tempo: 96, density: 0.74, register: 1, waveform: 'square', reverb: 2.2, delay: 0.21, filter: 1600, attack: 0.01, release: 0.4, scale: [261.63, 277.18, 311.13, 349.23, 369.99, 415.3, 466.16] },
+        catodo: { tempo: 108, density: 0.82, register: 2, waveform: 'sawtooth', reverb: 3.5, delay: 0.38, filter: 2200, attack: 0.02, release: 0.7, scale: [440, 466.16, 523.25, 587.33, 659.25, 698.46, 783.99] },
+        profundo: { tempo: 54, density: 0.42, register: 0, waveform: 'sine', reverb: 7.2, delay: 0.54, filter: 540, attack: 0.3, release: 2.6, scale: [82.41, 98, 110, 123.47, 146.83, 164.81, 196] }
+      };
+
+      let currentPreset = 'nebulosa';
+      let engineStarted = false;
+      let playing = false;
+      let recorderArmed = false;
+      let noteCount = 0;
+      let loop = null;
+      let pulseTick = 0;
+
+      const limiter = new Tone.Limiter(-8).toDestination();
+      const filter = new Tone.Filter(980, 'lowpass');
+      const delay = new Tone.FeedbackDelay({ delayTime: '8n', feedback: 0.46, wet: 0.35 });
+      const reverb = new Tone.Reverb({ decay: 4.8, wet: 0.5 });
+      const gain = new Tone.Gain(0.82);
+      const synth = new Tone.PolySynth(Tone.Synth, {
+        maxPolyphony: 6,
+        options: {
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.18, decay: 0.2, sustain: 0.4, release: 1.8 }
+        }
+      });
+      const recorder = new Tone.Recorder();
+
+      synth.chain(filter, delay, reverb, gain, limiter);
+      gain.connect(recorder);
+
+      const registerNames = ['grave', 'medio', 'agudo'];
+
+      function addLog(message, value = '') {
+        const item = document.createElement('div');
+        item.className = 'log-item';
+        item.innerHTML = `<span>${message}</span><strong>${value}</strong>`;
+        ui.eventLog.prepend(item);
+        while (ui.eventLog.children.length > 12) ui.eventLog.lastChild.remove();
+      }
+
+      function syncLabels() {
+        ui.tempoValue.textContent = `${ui.tempo.value} BPM`;
+        ui.densityValue.textContent = Number(ui.density.value).toFixed(2);
+        ui.registerValue.textContent = registerNames[Number(ui.register.value)];
+        ui.reverbValue.textContent = `${Number(ui.reverb.value).toFixed(1)} s`;
+        ui.delayValue.textContent = Number(ui.delay.value).toFixed(2);
+        ui.filterValue.textContent = `${ui.filter.value} Hz`;
+      }
+
+      function applySynthesisParameters() {
+        Tone.Transport.bpm.value = Number(ui.tempo.value);
+        filter.frequency.rampTo(Number(ui.filter.value), 0.1);
+        delay.feedback.rampTo(Number(ui.delay.value), 0.1);
+        delay.wet.rampTo(Math.min(0.75, Number(ui.delay.value) + 0.08), 0.15);
+        reverb.decay = Number(ui.reverb.value);
+        reverb.wet.rampTo(Math.min(0.9, Number(ui.reverb.value) / 10), 0.15);
+        synth.set({ oscillator: { type: ui.waveform.value } });
+      }
+
+      function getScale() { return presets[currentPreset].scale; }
+
+      function pickFrequency() {
+        const scale = getScale();
+        const reg = Number(ui.register.value);
+        const density = Number(ui.density.value);
+        const base = scale[Math.floor(Math.random() * scale.length)];
+        const octave = reg === 0 ? 0.5 : reg === 2 ? 2 : 1;
+        const drift = density > 0.7 && Math.random() > 0.55 ? [1, 1.125, 1.2][Math.floor(Math.random() * 3)] : 1;
+        const variation = 0.985 + Math.random() * 0.03;
+        return Math.max(55, Math.min(1800, base * octave * drift * variation));
+      }
+
+      function durationFromDensity(density) {
+        if (density > 0.76) return ['16n', '8n', '8t'][Math.floor(Math.random() * 3)];
+        if (density > 0.5) return ['8n', '4n', '8t'][Math.floor(Math.random() * 3)];
+        return ['4n', '2n', '2n.'][Math.floor(Math.random() * 3)];
+      }
+
+      function velocityFromFilter() { return Math.min(0.95, 0.25 + Number(ui.filter.value) / 4000); }
+
+      function triggerEvent(manual = false, time = Tone.now()) {
+        const density = Number(ui.density.value);
+        const freq = pickFrequency();
+        const duration = manual ? '8n' : durationFromDensity(density);
+        synth.set({ envelope: { attack: presets[currentPreset].attack, decay: 0.18, sustain: 0.42, release: presets[currentPreset].release } });
+        synth.triggerAttackRelease(freq, duration, time, velocityFromFilter());
+        if (Math.random() < density * 0.36) {
+          synth.triggerAttackRelease(freq * (Math.random() > 0.5 ? 1.5 : 0.75), '16n', time + Tone.Time('16n').toSeconds(), Math.max(0.18, velocityFromFilter() - 0.15));
+        }
+        noteCount += 1;
+        ui.freqReadout.textContent = `${freq.toFixed(1)} Hz`;
+        ui.notesReadout.textContent = noteCount;
+        ui.status.textContent = `${manual ? 'Pulso manual' : 'Improvisando'} · ${freq.toFixed(1)} Hz · ${duration}`;
+        addLog(manual ? 'Pulso' : 'Evento', `${freq.toFixed(1)} Hz`);
+        const meter = Math.min(1, 0.25 + density * 0.45 + Number(ui.filter.value) / 4200 + Math.random() * 0.15);
+        document.documentElement.style.setProperty('--meter', meter.toFixed(3));
+        setTimeout(() => document.documentElement.style.setProperty('--meter', '0.16'), 220);
+      }
+
+      function buildLoop() {
+        const wasRunning = playing;
+        if (loop) {
+          loop.stop(0);
+          loop.dispose();
+        }
+        loop = new Tone.Loop((time) => {
+          pulseTick += 1;
+          const density = Number(ui.density.value);
+          const gate = Math.random();
+          if (gate < density || pulseTick % 4 === 0) triggerEvent(false, time);
+        }, '8n');
+        if (wasRunning) {
+          loop.start(0);
+          if (Tone.Transport.state !== 'started') Tone.Transport.start();
+        }
+      }
+
+      async function ensureAudio() {
+        if (!engineStarted) {
+          await Tone.start();
+          await reverb.generate();
+          engineStarted = true;
+          addLog('Motor', 'Audio listo');
+        }
+      }
+
+      function stopAll() {
+        if (loop) loop.stop(0);
+        Tone.Transport.stop();
+        Tone.Transport.cancel();
+        synth.releaseAll();
+        playing = false;
+        pulseTick = 0;
+        ui.playBtn.textContent = 'Iniciar improvisación';
+        ui.status.textContent = 'Sistema en reposo.';
+        document.documentElement.style.setProperty('--meter', '0');
+        addLog('Estado', 'Silencio');
+      }
+
+      function applyPreset(name) {
+        currentPreset = name;
+        const p = presets[name];
+        ui.tempo.value = p.tempo;
+        ui.density.value = p.density;
+        ui.register.value = p.register;
+        ui.waveform.value = p.waveform;
+        ui.reverb.value = p.reverb;
+        ui.delay.value = p.delay;
+        ui.filter.value = p.filter;
+        document.querySelectorAll('[data-preset]').forEach(btn => btn.classList.toggle('active', btn.dataset.preset === name));
+        ui.presetReadout.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  
+// --- Módulos de placas, cintas y microtonalidad inspirados en el electrocompositor ---
+const electroTapes = {
+  nebulosa: [0, 3, 7, 11, 2, 8],
+  profundo: [12, 9, 5, 1, 4]
+};
+
+const electroPlates = [
+  { id: 0, root: 220, steps: [0, 1, 5] },
+  { id: 1, root: 233, steps: [0, 3, 7] },
+  { id: 2, root: 246.94, steps: [0, 4, 9] },
+  { id: 3, root: 261.63, steps: [0, 2, 6] },
+  { id: 4, root: 277.18, steps: [0, 5, 10] },
+  { id: 5, root: 293.66, steps: [0, 1, 4] },
+  { id: 6, root: 311.13, steps: [0, 3, 8] },
+  { id: 7, root: 329.63, steps: [0, 2, 7] },
+  { id: 8, root: 349.23, steps: [0, 5, 9] },
+  { id: 9, root: 369.99, steps: [0, 4, 8] },
+  { id: 10, root: 392, steps: [0, 3, 6] },
+  { id: 11, root: 415.3, steps: [0, 2, 5] },
+  { id: 12, root: 82.41, steps: [0, 2, 6] },
+  { id: 13, root: 98, steps: [0, 3, 7] },
+  { id: 14, root: 110, steps: [0, 4, 9] },
+  { id: 15, root: 123.47, steps: [0, 5, 10] }
+];
+
+let electroMode = false;
+let currentTapeName = null;
+let tapeStep = 0;
+
+function buildQuarterToneChord(root, steps) {
+  const ratio = Math.pow(2, 1 / 24); // octava dividida en 24 cuartos de tono
+  const reg = Number(ui.register.value);
+  const octave = reg === 0 ? 0.5 : reg === 2 ? 2 : 1;
+  return steps.map(step => {
+    const freq = root * octave * Math.pow(ratio, step);
+    return Math.max(40, Math.min(4000, freq));
+  });
+}
+
+function pickElectroPlate() {
+  const seq = electroTapes[currentTapeName] || [0, 1, 2, 3];
+  if (seq.length === 0) {
+    return electroPlates[0];
+  }
+  // La "escobilla" avanza sobre la cinta con saltos y bucles controlados por azar
+  const jumpChance = 0.2 + Number(ui.density.value) * 0.15;
+  if (Math.random() < jumpChance) {
+    tapeStep = Math.floor(Math.random() * seq.length);
+  } else {
+    tapeStep = (tapeStep + 1) % seq.length;
+  }
+  const plateId = seq[tapeStep];
+  const plate = electroPlates.find(p => p.id === plateId) || electroPlates[0];
+  return plate;
+}
+
+const originalApplyPreset = applyPreset;
+function applyPreset(name) {
+  // Modo electrocompositor activo en Nebulosa y Profundo
+  electroMode = (name === 'nebulosa' || name === 'profundo');
+  currentTapeName = electroMode ? name : null;
+  tapeStep = 0;
+  originalApplyPreset(name);
+}
+
+const originalTriggerEvent = triggerEvent;
+function triggerEvent(manual = false, time = Tone.now()) {
+  if (!electroMode) {
+    return originalTriggerEvent(manual, time);
+  }
+
+  const density = Number(ui.density.value);
+  const duration = manual ? '8n' : durationFromDensity(density);
+  const plate = pickElectroPlate();
+  const freqs = buildQuarterToneChord(plate.root, plate.steps);
+
+  synth.set({ envelope: { attack: presets[currentPreset].attack, decay: 0.18, sustain: 0.42, release: presets[currentPreset].release } });
+  const velocity = velocityFromFilter();
+
+  freqs.forEach((freq, idx) => {
+    const eventTime = time + (idx * Tone.Time('16n').toSeconds() * 0.5);
+    synth.triggerAttackRelease(freq, duration, eventTime, velocity);
+  });
+
+  noteCount += freqs.length;
+  const baseFreq = freqs[0];
+  ui.freqReadout.textContent = `${baseFreq.toFixed(1)} Hz`;
+  ui.notesReadout.textContent = noteCount;
+  ui.status.textContent = `${manual ? 'Pulso electro' : 'Electrocompositor'} · placa ${plate.id} · ${duration}`;
+  addLog(manual ? 'Pulso electro' : 'Placa', `#${plate.id} · ${baseFreq.toFixed(1)} Hz`);
+
+  const meter = Math.min(1, 0.3 + density * 0.4 + Number(ui.filter.value) / 4200 + Math.random() * 0.2);
+  document.documentElement.style.setProperty('--meter', meter.toFixed(3));
+  setTimeout(() => document.documentElement.style.setProperty('--meter', '0.16'), 220);
+}
+
+      syncLabels();
+        applySynthesisParameters();
+        buildLoop();
+        addLog('Preset', ui.presetReadout.textContent);
+      }
+
+      [ui.tempo, ui.density, ui.register, ui.waveform, ui.reverb, ui.delay, ui.filter].forEach(control => {
+        control.addEventListener('input', () => {
+          syncLabels();
+          applySynthesisParameters();
+          if (control === ui.tempo || control === ui.density) buildLoop();
+          if (playing) {
+            ui.status.textContent = `Ajuste en vivo · ${ui.filter.value} Hz · ${ui.waveform.value}`;
+            document.documentElement.style.setProperty('--meter', (0.22 + Math.random() * 0.33).toFixed(3));
+          }
+        });
+        control.addEventListener('change', () => {
+          if ((control === ui.register || control === ui.waveform || control === ui.filter || control === ui.reverb || control === ui.delay) && playing) {
+            triggerEvent(true, Tone.now());
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => applyPreset(btn.dataset.preset)));
+
+      ui.playBtn.addEventListener('click', async () => {
+        await ensureAudio();
+        if (!loop) buildLoop();
+        if (!playing) {
+          applySynthesisParameters();
+          loop.start(0);
+          Tone.Transport.start();
+          playing = true;
+          ui.playBtn.textContent = 'Detener improvisación';
+          ui.status.textContent = 'Improvisación en marcha.';
+          addLog('Estado', 'Play');
+        } else {
+          stopAll();
+        }
+      });
+
+      ui.pulseBtn.addEventListener('click', async () => {
+        await ensureAudio();
+        applySynthesisParameters();
+        triggerEvent(true, Tone.now());
+      });
+
+      ui.stopBtn.addEventListener('click', () => stopAll());
+
+      ui.recordBtn.addEventListener('click', async () => {
+        await ensureAudio();
+        if (!recorderArmed) {
+          await recorder.start();
+          recorderArmed = true;
+          ui.recordBtn.textContent = 'Detener grabación';
+          ui.status.textContent = 'Grabación activa.';
+          addLog('Grabación', 'REC');
+        } else {
+          const recording = await recorder.stop();
+          recorderArmed = false;
+          const url = URL.createObjectURL(recording);
+          ui.downloadLink.href = url;
+          ui.downloadLink.download = `castillejo-${currentPreset}-${Date.now()}.webm`;
+          ui.downloadLink.style.display = 'inline-flex';
+          ui.recordBtn.textContent = 'Grabar sesión';
+          ui.status.textContent = 'Grabación lista para descargar.';
+          addLog('Grabación', 'Lista');
+        }
+      });
+
+      syncLabels();
+      applyPreset(currentPreset);
+      addLog('Sistema', 'Preparado');
+    });
+  </script>
+</body>
+</html>
